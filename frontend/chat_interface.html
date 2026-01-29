@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telinfy MCP Assistant</title>
+    <!-- Marked.js -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            /* Light Theme Variables */
+            --bg-body: #f1f5f9;
+            --bg-chat: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            
+            /* Professional Blue Palette */
+            --accent-primary: #2563eb;
+            --accent-secondary: #1d4ed8;
+            --accent-gradient: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            
+            --border-color: #e2e8f0;
+            --msg-user-bg: var(--accent-gradient);
+            --msg-user-text: #ffffff;
+            --msg-ai-bg: #f8fafc;
+            --msg-ai-text: #334155;
+            
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 20px 25px -5px rgb(15 23 42 / 0.1);
+            --code-bg: #f1f5f9;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Variables */
+            --bg-body: #020617;
+            --bg-chat: #0f172a;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            
+            --accent-primary: #3b82f6;
+            --accent-secondary: #60a5fa;
+            --accent-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            
+            --border-color: #1e293b;
+            --msg-user-bg: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+            --msg-ai-bg: #1e293b;
+            --msg-ai-text: #e2e8f0;
+            --code-bg: #020617;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .bg-mesh {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(at 0% 0%, hsla(210, 40%, 30%, 0.1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(220, 40%, 40%, 0.1) 0, transparent 50%), 
+                radial-gradient(at 50% 100%, hsla(200, 40%, 80%, 0.05) 0, transparent 50%);
+        }
+        [data-theme="dark"] .bg-mesh { 
+            background: 
+                radial-gradient(at 0% 0%, hsla(220, 50%, 10%, 1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(210, 50%, 15%, 1) 0, transparent 50%),
+                radial-gradient(at 50% 100%, hsla(200, 50%, 10%, 1) 0, transparent 50%);
+            opacity: 0.6;
+        }
+
+        .chat-container {
+            width: 95%;
+            max-width: 1000px;
+            height: 92vh;
+            background: var(--bg-chat);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            position: relative;
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+
+        .chat-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-chat);
+            z-index: 10;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        .header-title h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .header-title p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .theme-toggle {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .session-info {
+            background: var(--msg-ai-bg);
+            padding: 8px 24px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .messages::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            align-items: flex-start;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-content {
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.6;
+            word-wrap: break-word;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .message.user .message-content {
+            background: var(--msg-user-bg);
+            color: var(--msg-user-text);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-content {
+            background: var(--msg-ai-bg);
+            color: var(--msg-ai-text);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-content h1, .message-content h2, .message-content h3 {
+            margin: 12px 0 8px;
+            font-weight: 600;
+        }
+        .message-content p { margin-bottom: 8px; }
+        .message-content ul, .message-content ol { margin: 8px 0 8px 20px; }
+        
+        .message-content code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(0,0,0,0.06);
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        
+        .message.user .message-content code {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .message-content pre {
+            background: var(--code-bg);
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 12px 0;
+            border: 1px solid var(--border-color);
+        }
+        
+        .message-content pre code {
+            background: none;
+            padding: 0;
+            color: var(--text-primary);
+        }
+
+        .message-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.9em;
+            overflow: hidden;
+            border-radius: 8px;
+            border-style: hidden;
+            box-shadow: 0 0 0 1px var(--border-color);
+        }
+
+        .message-content th {
+            background: var(--bg-body);
+            color: var(--text-primary);
+            font-weight: 600;
+            padding: 10px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .message-content td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--msg-ai-text);
+        }
+        
+        .message.user .message-content table th { color: #333; }
+        .message.user .message-content table td { color: #333; }
+
+        .message-meta {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            padding: 0 4px;
+        }
+
+        .tools-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--accent-primary);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .input-container {
+            padding: 24px;
+            background: var(--bg-chat);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        #messageInput {
+            flex: 1;
+            background: var(--bg-body);
+            border: 2px solid transparent;
+            padding: 16px 20px;
+            border-radius: 12px;
+            font-size: 15px;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        #messageInput:focus {
+            background: var(--bg-chat);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        #sendButton {
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            width: 54px;
+            height: 54px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+            flex-shrink: 0;
+        }
+
+        #sendButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+        }
+
+        #sendButton:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .options {
+            display: flex;
+            gap: 16px;
+            margin-top: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .option-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: var(--bg-body);
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .option-chip:hover {
+            border-color: var(--border-color);
+            background: var(--msg-ai-bg);
+        }
+
+        .option-chip input[type="checkbox"] {
+            accent-color: var(--accent-primary);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .btn-clear {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-clear:hover {
+            border-color: #ef4444;
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 6px;
+            padding: 4px 8px;
+            align-items: center;
+            height: 24px;
+        }
+
+        .typing-indicator strong {
+            animation: blink 1.4s infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .typing-indicator span {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+            opacity: 0.6;
+        }
+
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                width: 100%;
+                height: 100%;
+                border-radius: 0;
+                border: none;
+            }
+            
+            .header-title h1 { font-size: 16px; }
+            .header-title p { font-size: 11px; }
+            .message-content { font-size: 14px; padding: 12px 16px; }
+            
+            .options {
+                gap: 10px;
+            }
+            
+            .btn-clear {
+                width: 100%;
+                justify-content: center;
+                margin-top: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="header-left">
+                <div class="brand-icon">
+                    <i class="ph ph-robot"></i>
+                </div>
+                <div class="header-title">
+                    <h1>Telinfy Assistant</h1>
+                    <p>Powered by Cerebras AI & LangChain</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+                    <i class="ph ph-moon"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="session-info">
+            <span style="display: flex; align-items: center;">
+                <i class="ph ph-hash" style="margin-right: 5px;"></i>
+                <span id="sessionId">Initializing...</span>
+            </span>
+            <span style="display: flex; align-items: center;">
+                <span class="status-dot" id="statusDot" style="background-color: #fbbf24;"></span>
+                <strong id="status">Connecting...</strong>
+            </span>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="message assistant">
+                <div class="message-content">
+                    <p><strong>Hello! I'm your Telinfy assistant.</strong></p>
+                    <p>I can help you with:</p>
+                    <ul>
+                        <li>Sending SMS and WhatsApp messages</li>
+                        <li>Managing phonebooks and contacts</li>
+                        <li>Scheduling campaigns</li>
+                        <li>Fetching reports and analytics</li>
+                    </ul>
+                    <p>What would you like to do today?</p>
+                </div>
+                <div class="message-meta">
+                    <span>Just now</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    placeholder="Ask anything..."
+                    autocomplete="off"
+                >
+                <button id="sendButton">
+                    <i class="ph ph-paper-plane-right"></i>
+                </button>
+            </div>
+            <div class="options">
+                <button class="btn-clear" onclick="clearMemory()">
+                    <i class="ph ph-trash"></i> Clear Memory
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration - Uses current domain automatically
+        const API_BASE_URL = window.location.origin;
+        
+        let sessionId = localStorage.getItem('telinfy_session_id');
+        if (!sessionId) {
+            sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('telinfy_session_id', sessionId);
+        }
+        document.getElementById('sessionId').textContent = sessionId;
+
+        const messagesContainer = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('i');
+        
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        updateThemeIcon(currentTheme);
+
+        themeToggle.addEventListener('click', () => {
+            let theme = document.documentElement.getAttribute('data-theme');
+            let newTheme = theme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            if (theme === 'dark') {
+                themeIcon.classList.replace('ph-moon', 'ph-sun');
+            } else {
+                themeIcon.classList.replace('ph-sun', 'ph-moon');
+            }
+        }
+
+        function addMessage(role, content, timestamp = null, toolsUsed = []) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            if (role === 'assistant') {
+                contentDiv.innerHTML = marked.parse(content);
+            } else {
+                contentDiv.textContent = content;
+            }
+            
+            messageDiv.appendChild(contentDiv);
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'message-meta';
+            
+            const timeText = timestamp ? new Date(timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = timeText;
+            metaDiv.appendChild(timeSpan);
+            
+            if (toolsUsed && toolsUsed.length > 0) {
+                const toolsBadge = document.createElement('span');
+                toolsBadge.className = 'tools-badge';
+                toolsBadge.innerHTML = `<i class="ph ph-wrench"></i> ${toolsUsed.join(', ')}`;
+                metaDiv.appendChild(toolsBadge);
+            }
+
+            messageDiv.appendChild(metaDiv);
+            messagesContainer.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 50);
+        }
+
+        function showTyping() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant';
+            typingDiv.id = 'typingIndicator';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            const indicatorDiv = document.createElement('div');
+            indicatorDiv.className = 'typing-indicator';
+            indicatorDiv.innerHTML = '<strong>Thinking...</strong>';
+            
+            contentDiv.appendChild(indicatorDiv);
+            typingDiv.appendChild(contentDiv);
+            messagesContainer.appendChild(typingDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function removeTyping() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            addMessage('user', message, new Date().toISOString());
+            messageInput.value = '';
+            
+            sendButton.disabled = true;
+            messageInput.disabled = true;
+            
+            showTyping();
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        session_id: sessionId,
+                        use_memory: true,
+                        use_persistent_memory: false
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                removeTyping();
+                
+                addMessage('assistant', data.response, data.timestamp, data.tools_used);
+
+            } catch (error) {
+                console.error('Error:', error);
+                removeTyping();
+                addMessage('assistant', `Error: ${error.message}`, new Date().toISOString());
+            } finally {
+                sendButton.disabled = false;
+                messageInput.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        async function clearMemory() {
+            if (!confirm('Are you sure you want to clear conversation memory?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/memory/${sessionId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    messagesContainer.innerHTML = '';
+                    addMessage('assistant', 'Memory has been cleared. Starting fresh! How can I help you?', new Date().toISOString());
+                }
+            } catch (error) {
+                console.error('Error clearing memory:', error);
+                alert('Failed to clear memory: ' + error.message);
+            }
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        async function checkStatus() {
+            const statusEl = document.getElementById('status');
+            const statusDot = document.getElementById('statusDot');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/status`);
+                const data = await response.json();
+                
+                if (data.mcp_connected) {
+                    statusEl.textContent = 'Connected';
+                    statusEl.style.color = 'var(--text-primary)';
+                    statusDot.style.backgroundColor = '#10b981';
+                } else {
+                    statusEl.textContent = 'MCP Disconnected';
+                    statusEl.style.color = '#ef4444';
+                    statusDot.style.backgroundColor = '#ef4444';
+                }
+            } catch (error) {
+                statusEl.textContent = 'Server Offline';
+                statusEl.style.color = '#ef4444';
+                statusDot.style.backgroundColor = '#ef4444';
+            }
+        }
+
+        checkStatus();
+        setInterval(checkStatus, 30000);
+    </script>
+</body>
+</html>
