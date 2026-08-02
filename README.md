@@ -58,13 +58,13 @@ Instead of manually navigating dashboards or calling APIs, users can simply desc
 ## Example Queries
 
 ```
-Send an SMS to all premium customers.
+Send an SMS to "phone number" with message "message" using template id "template id" and sender id "sender id".
 
-Create a WhatsApp campaign for today's offers.
+show me all scheduled sms campaigns.
 
 Show my latest SMS reports.
 
-Create a new phonebook named Marketing.
+List all phonebook groups
 
 List all active campaigns.
 ```
